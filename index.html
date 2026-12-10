@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Beyblade X 裁判" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="format-detection" content="telephone=no" />
+<title>Beyblade X 32人賽裁判系統 v3.3（單機離線版）</title>
+<style>
+  :root {
+    --navy: #0f172a;
+    --navy-2: #1e293b;
+    --slate: #334155;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --red: #dc2626;
+    --red-soft: #fee2e2;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --gold: #ca8a04;
+    --gold-soft: #fef9c3;
+    --purple: #4f46e5;
+    --purple-soft: #e0e7ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    background: var(--bg); color: var(--navy); font-size: 14px; line-height: 1.45;
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  button, .btn, .nav-item, .pill, .pad-btn, .match-card {
+    touch-action: manipulation;
+  }
+  /* Header */
+  .topbar {
+    background: var(--navy); color: #fff;
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
+    position: sticky; top: 0; z-index: 40;
+    box-shadow: 0 2px 8px rgba(15,23,42,.25);
+  }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 15px; letter-spacing: .3px; display: flex; align-items: center; gap: 6px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .badge-ok { background: #14532d; color: #86efac; }
+  .badge-warn { background: #7f1d1d; color: #fecaca; animation: pulse 1.5s infinite; }
+  .badge-ver { background: #334155; color: #e2e8f0; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+
+  .toolbar {
+    display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .toolbar::-webkit-scrollbar, .pill-bar::-webkit-scrollbar { display: none; }
+  .btn {
+    -webkit-appearance: none; appearance: none;
+    border: none; border-radius: 8px; padding: 7px 11px; font-weight: 700; font-size: 12.5px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap; transition: transform .08s, opacity .15s; min-height: 36px;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-dark { background: var(--slate); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-amber { background: var(--amber); color: #fff; }
+  .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 9px; font-size: 12px; min-height: 34px; }
+
+  /* Bottom Nav for Mobile */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: var(--navy-2); border-top: 1px solid #334155;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .nav-item {
+    -webkit-appearance: none; appearance: none;
+    background: none; border: none; color: #94a3b8; padding: 8px 4px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; font-weight: 700; cursor: pointer; min-height: 52px;
+  }
+  .nav-item .ico { font-size: 18px; line-height: 1; }
+  .nav-item.active { color: #fff; background: rgba(37,99,235,.28); border-top: 2px solid #60a5fa; }
+
+  /* Container & Cards */
+  .container {
+    max-width: 1080px; margin: 0 auto;
+    padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.06);
+  }
+  .card-title {
+    font-weight: 800; font-size: 14.5px; color: var(--navy); margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .alert-banner {
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .alert-red { background: var(--red-soft); border: 1.5px solid var(--red); color: #991b1b; }
+  .alert-amber { background: var(--amber-soft); border: 1.5px solid var(--amber); color: #92400e; }
+  .alert-green { background: var(--green-soft); border: 1.5px solid var(--green); color: #166534; }
+
+  /* Grids & Tables */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 680px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { border: 1px solid var(--border); padding: 6px 6px; text-align: center; }
+  th { background: var(--navy-2); color: #fff; font-weight: 700; white-space: nowrap; }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  /* Group Pills */
+  .pill-bar {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .pill {
+    -webkit-appearance: none; appearance: none;
+    border: 1.5px solid var(--border); background: #fff; color: var(--navy);
+    border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 12.5px;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0; min-height: 36px;
+  }
+  .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .pill.done { border-color: var(--green); }
+  .pill.warn { border-color: var(--red); background: var(--red-soft); color: #991b1b; }
+
+  /* Inputs (16px on mobile prevents iOS Safari auto-zoom on focus) */
+  .input {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; padding: 8px 10px; border: 1.5px solid #d97706; background: #fffbeb;
+    border-radius: 8px; font-size: 16px; color: var(--navy); font-weight: 600;
+  }
+  .input.dup { border-color: var(--red); background: var(--red-soft); color: #991b1b; }
+  .select {
+    padding: 8px 10px; border: 1.5px solid #d97706; background: #fffbeb;
+    border-radius: 8px; font-size: 16px; font-weight: 700; color: var(--navy);
+    max-width: 100%;
+  }
+
+  /* Match Cards */
+  .match-card {
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; background: #fff;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .match-card.done { border-color: #86efac; background: #f0fdf4; }
+  .match-card.stale { border-color: var(--red); background: var(--red-soft); }
+  .match-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .match-body { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; text-align: center; }
+  .p-name { font-weight: 800; font-size: 13.5px; word-break: break-word; }
+  .p-name.win { color: var(--green); }
+  .score-box {
+    font-size: 18px; font-weight: 900; padding: 3px 10px; border-radius: 8px;
+    background: var(--navy); color: #fff; min-width: 64px;
+  }
+
+  /* Scorer Modal */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15,23,42,.72); z-index: 100;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  @media (min-width: 640px) { .modal-mask { align-items: center; padding: 16px; } }
+  .modal {
+    background: #fff; width: 100%; max-width: 560px;
+    max-height: 92vh; max-height: 92dvh;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    border-radius: 16px 16px 0 0;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 640px) { .modal { border-radius: 16px; padding-bottom: 14px; } }
+  .scoreboard {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    background: var(--navy); color: #fff; border-radius: 12px; padding: 12px 10px; text-align: center;
+  }
+  .sb-score { font-size: 36px; font-weight: 900; line-height: 1.05; }
+  .sb-name { font-size: 14px; font-weight: 800; margin-bottom: 4px; word-break: break-word; }
+  .sb-warn { font-size: 11px; color: #fca5a5; margin-top: 3px; min-height: 15px; }
+  .pad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pad-col { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .pad-btn {
+    -webkit-appearance: none; appearance: none;
+    border: none; border-radius: 8px; padding: 11px 6px; font-weight: 800; font-size: 13px;
+    cursor: pointer; color: #fff; text-align: center; min-height: 44px;
+  }
+  .pad-btn:active { transform: scale(.96); }
+  .pad-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .b-spin { background: #2563eb; }
+  .b-over { background: #0891b2; }
+  .b-burst { background: #7c3aed; }
+  .b-xtreme { background: #ea580c; }
+  .b-own { background: #dc2626; font-size: 12px; padding: 9px 4px; min-height: 40px; }
+  .b-fs { background: #991b1b; font-size: 12px; padding: 9px 4px; min-height: 40px; }
+  .log-list {
+    margin-top: 10px; max-height: 125px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; background: #f8fafc;
+  }
+  .log-item { padding: 3px 0; border-bottom: 1px dashed #e2e8f0; display: flex; justify-content: space-between; }
+
+  /* Display / Projector Mode */
+  .proj-wrap { background: #020617; color: #f8fafc; border-radius: 14px; padding: 14px; }
+  .proj-box { background: #0f172a; border: 1.5px solid #334155; border-radius: 10px; padding: 10px; }
+  .proj-gold { border-color: #eab308; background: linear-gradient(135deg,#1e1b08,#0f172a); }
+
+  .paste-area {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; min-height: 165px; padding: 10px; border: 1.5px solid #d97706;
+    background: #fffbeb; border-radius: 10px; font-size: 16px; color: var(--navy);
+    font-family: inherit; line-height: 1.5; resize: vertical;
+  }
+  .opt-row {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;
+    color: var(--slate); margin-top: 8px; cursor: pointer; user-select: none; min-height: 32px;
+  }
+  .opt-row input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+  .preview-box {
+    margin-top: 10px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: #f8fafc; max-height: 160px; overflow-y: auto; -webkit-overflow-scrolling: touch; font-size: 12px;
+  }
+  .preview-grp { padding: 3px 0; border-bottom: 1px dashed #e2e8f0; display: flex; gap: 6px; }
+  .preview-grp:last-child { border-bottom: none; }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 200;
+    background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.35);
+    border: 1px solid #475569; max-width: 92vw; text-align: center;
+  }
+
+  /* Compact iPhone adjustments (SE / 14 / 15 / 16 portrait) */
+  @media (max-width: 480px) {
+    .container { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
+    .card { padding: 10px; border-radius: 10px; }
+    .brand { font-size: 14px; }
+    .sb-score { font-size: 32px; }
+    .sb-name { font-size: 13px; }
+    .score-box { font-size: 16px; min-width: 56px; padding: 3px 8px; }
+    .pad-col { padding: 6px; }
+    .pad-btn { font-size: 12.5px; padding: 10px 4px; }
+    .b-own, .b-fs { font-size: 11px; }
+    th, td { padding: 5px 4px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="toast-root"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const STORAGE_KEY = "beyblade_x_judge_v32_offline";
+  const GROUP_SCHED = [
+    { id: "M1", label: "R1-M1", a: 0, b: 1 },
+    { id: "M2", label: "R1-M2", a: 2, b: 3 },
+    { id: "M3", label: "R2-M1", a: 0, b: 2 },
+    { id: "M4", label: "R2-M2", a: 1, b: 3 },
+    { id: "M5", label: "R3-M1", a: 0, b: 3 },
+    { id: "M6", label: "R3-M2", a: 1, b: 2 },
+  ];
+
+  const EVENT_META = {
+    SPIN:   { label: "Spin 持久 +1", pts: 1, opp: false },
+    OVER:   { label: "Over 擊飛 +2", pts: 2, opp: false },
+    BURST:  { label: "Burst 爆裂 +2", pts: 2, opp: false },
+    XTREME: { label: "Xtreme 極限 +3", pts: 3, opp: false },
+    OWN:    { label: "Own 自出界 (對手+1)", pts: 1, opp: true },
+    FS:     { label: "偷跑違規", pts: 0, opp: true },
+    DRAW:   { label: "同歸重賽 (0分)", pts: 0, opp: false },
+    WO:     { label: "缺席判勝", pts: 4, opp: false },
+  };
+
+  function createEmptyState() {
+    const players = Array.from({ length: 32 }, (_, i) => ({ id: i + 1, name: "", note: "" }));
+    const groupMatches = {};
+    for (let g = 1; g <= 8; g++) {
+      groupMatches[g] = GROUP_SCHED.map(s => ({ id: s.id, events: [] }));
+    }
+    const groupTB = {};
+    for (let g = 1; g <= 8; g++) groupTB[g] = "";
+
+    const koMatches = {};
+    ["M1","M2","M3","M4","SF1","SF2","3RD","FIN"].forEach(id => {
+      koMatches[id] = { id, events: [], snapA: null, snapB: null };
+    });
+
+    return {
+      players,
+      groupMatches,
+      groupTB,
+      koTargets: { QF: 4, SF: 4, FIN: 4 },
+      koMatches,
+      podiumNotes: { 1: "", 2: "", 3: "", 4: "" },
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createEmptyState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.players) || parsed.players.length !== 32) return createEmptyState();
+      return parsed;
+    } catch (e) {
+      return createEmptyState();
+    }
+  }
+
+  let state = loadState();
+  let ui = {
+    tab: "overview",       // overview | groups | top8 | display
+    activeGroup: 1,
+    scorer: null,          // { scope: 'group'|'ko', g?, mIdx?, koId? }
+    confirmModal: null,    // { title, body, onConfirm }
+    pasteModal: null,      // { text, stripPrefix, shuffle }
+    displaySub: "bracket", // bracket | groups | podium
+    tbAlerts: {},          // { [g]: msg }
+  };
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const root = document.getElementById("toast-root");
+    root.innerHTML = `<div class="toast">${escapeHtml(msg)}</div>`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { root.innerHTML = ""; }, 3200);
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function getPlayerLabel(pid) {
+    const p = state.players[pid - 1];
+    const nm = p && p.name.trim() ? p.name.trim() : `選手 ${pid}`;
+    return nm;
+  }
+
+  function getUniqueLabel(pid) {
+    return `#${pid} ${getPlayerLabel(pid)}`;
+  }
+
+  function getDuplicateNames() {
+    const counts = {};
+    state.players.forEach(p => {
+      const nm = p.name.trim();
+      if (nm) counts[nm] = (counts[nm] || 0) + 1;
+    });
+    const dups = new Set();
+    Object.keys(counts).forEach(k => { if (counts[k] > 1) dups.add(k); });
+    return dups;
+  }
+
+  function parseBulkNames(rawText, stripPrefix = true) {
+    if (!rawText || !rawText.trim()) return [];
+    let lines = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    const nonEmpty = lines.map(s => s.trim()).filter(Boolean);
+    // Support single-line comma or tab separated paste
+    if (nonEmpty.length === 1 && /[,，\t]/.test(nonEmpty[0])) {
+      lines = nonEmpty[0].split(/[,，\t]+/);
+    }
+    const out = [];
+    for (let raw of lines) {
+      let s = raw.trim();
+      if (!s) continue;
+      if (stripPrefix) {
+        // Strip WhatsApp/Excel numbering prefixes like: "1. ", "01、", "1) ", "(1) ", "【1】", "#1 ", "1 ", "- ", "• "
+        // Keeps pure numeric names like "777" or "007" untouched
+        s = s.replace(/^(?:(?:[#＃]?\d{1,2}\s*[.、)\]:-]\s*)|(?:[#＃]\d{1,2}\s+)|(?:\d{1,2}\s+(?=\S))|(?:[(（【\[]\d{1,2}[)）】\]]\s*)|(?:[-•*·▪▫✅☑\uFE0F👉]\s*))+/u, "").trim();
+      }
+      if (s) out.push(s);
+    }
+    return out;
+  }
+
+  function hasAnyMatchScore() {
+    for (let g = 1; g <= 8; g++) {
+      if (state.groupMatches[g].some(m => m.events && m.events.length > 0)) return true;
+    }
+    return Object.values(state.koMatches).some(m => m.events && m.events.length > 0);
+  }
+
+  function shuffleArray(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function applyBulkNames(names, doShuffle) {
+    let list = names.slice(0, 32);
+    if (doShuffle) list = shuffleArray(list);
+    state.players.forEach((p, idx) => {
+      p.name = list[idx] || "";
+    });
+    saveState();
+    ui.pasteModal = null;
+    const extraNote = names.length > 32 ? `（原貼上 ${names.length} 人，已取前 32 人）` : "";
+    showToast(`✅ 已匯入 ${list.length} 位選手${doShuffle ? "並隨機抽籤分組" : ""}${extraNote}`);
+    render();
+  }
+
+  function shuffleExistingPlayers() {
+    const filled = state.players.map(p => p.name.trim()).filter(Boolean);
+    if (filled.length < 2) {
+      showToast("至少需要 2 位已填寫選手先可以抽籤分組");
+      return;
+    }
+    const doRun = () => {
+      const shuffled = shuffleArray(filled);
+      state.players.forEach((p, idx) => { p.name = shuffled[idx] || ""; });
+      saveState();
+      ui.confirmModal = null;
+      showToast(`🎲 已將 ${filled.length} 位選手隨機抽籤重新分入 8 組`);
+      render();
+    };
+    if (hasAnyMatchScore()) {
+      ui.confirmModal = {
+        title: "⚠ 比賽已有計分紀錄，確定重新抽籤？",
+        body: "重新抽籤會調換 1–32 號選手位置，但現有比分紀錄不會清空。建議只在開賽前使用抽籤分組。",
+        onConfirm: doRun
+      };
+      render();
+    } else {
+      doRun();
+    }
+  }
+
+
+  // Event-log reducer (100% illegal-score proof)
+  function evalEvents(events, target) {
+    let scoreA = 0, scoreB = 0, warnA = 0, warnB = 0, winner = null;
+    const validEvents = [];
+    for (const ev of (events || [])) {
+      if (winner) break;
+      validEvents.push(ev);
+      const side = ev.side;
+      if (ev.type === "SPIN") { if (side === "A") scoreA += 1; else scoreB += 1; }
+      else if (ev.type === "OVER" || ev.type === "BURST") { if (side === "A") scoreA += 2; else scoreB += 2; }
+      else if (ev.type === "XTREME") { if (side === "A") scoreA += 3; else scoreB += 3; }
+      else if (ev.type === "OWN") { if (side === "A") scoreB += 1; else scoreA += 1; }
+      else if (ev.type === "FS") {
+        if (side === "A") { warnA++; if (warnA >= 2) scoreB += 1; }
+        else { warnB++; if (warnB >= 2) scoreA += 1; }
+      } else if (ev.type === "WO") {
+        if (side === "A") scoreA = target; else scoreB = target;
+      }
+      if (scoreA >= target) winner = "A";
+      else if (scoreB >= target) winner = "B";
+    }
+    return { scoreA, scoreB, warnA, warnB, winner, count: validEvents.length };
+  }
+
+  // Compute standings for Group g
+  function computeGroup(g) {
+    const base = (g - 1) * 4;
+    const pids = [base + 1, base + 2, base + 3, base + 4];
+    const statsMap = {};
+    pids.forEach(pid => {
+      statsMap[pid] = { id: pid, name: getPlayerLabel(pid), unique: getUniqueLabel(pid), W: 0, L: 0, PF: 0, PA: 0, DIFF: 0 };
+    });
+
+    let completed = 0;
+    const matchesEval = GROUP_SCHED.map((sc, idx) => {
+      const m = state.groupMatches[g][idx];
+      const pA = pids[sc.a], pB = pids[sc.b];
+      const ev = evalEvents(m.events, 4);
+      if (ev.winner) {
+        completed++;
+        statsMap[pA].PF += ev.scoreA; statsMap[pA].PA += ev.scoreB;
+        statsMap[pB].PF += ev.scoreB; statsMap[pB].PA += ev.scoreA;
+        if (ev.winner === "A") { statsMap[pA].W++; statsMap[pB].L++; }
+        else { statsMap[pB].W++; statsMap[pA].L++; }
+      }
+      return { ...sc, idx, pA, pB, nameA: getPlayerLabel(pA), nameB: getPlayerLabel(pB), ...ev, rawEvents: m.events };
+    });
+
+    const rows = pids.map(pid => {
+      const st = statsMap[pid];
+      st.DIFF = st.PF - st.PA;
+      st.baseComp = st.W * 1000000 + (st.DIFF + 100) * 1000 + st.PF;
+      return st;
+    });
+
+    const maxBase = Math.max(...rows.map(r => r.baseComp));
+    const tiedTopRows = completed === 6 ? rows.filter(r => r.baseComp === maxBase) : [];
+    const needsTB = completed === 6 && tiedTopRows.length > 1;
+    const tbVal = state.groupTB[g] || "";
+    const tbValid = needsTB && tiedTopRows.some(r => r.unique === tbVal);
+
+    rows.forEach(r => {
+      r.finalComp = completed === 0 ? 0 : r.baseComp + (tbValid && r.unique === tbVal ? 100000000 : 0);
+    });
+    rows.forEach(r => {
+      if (completed === 0) r.rank = "-";
+      else r.rank = 1 + rows.filter(x => x.finalComp > r.finalComp).length;
+    });
+
+    let qualifier = null; // { id, name, unique, viaTB }
+    let statusText = "";
+    let statusKind = "pending"; // pending | warn | done
+    if (completed < 6) {
+      statusText = `待完賽 (${completed}/6)`;
+      statusKind = "pending";
+    } else if (needsTB && !tbValid) {
+      statusText = "⚠ 同分需加賽";
+      statusKind = "warn";
+    } else {
+      const winRow = tbValid ? rows.find(r => r.unique === tbVal) : rows.find(r => r.rank === 1);
+      qualifier = { id: winRow.id, name: winRow.name, unique: winRow.unique, viaTB: tbValid };
+      statusText = winRow.name + (tbValid ? " (加賽)" : "");
+      statusKind = "done";
+    }
+
+    rows.forEach(r => {
+      if (completed < 6) r.status = `進行中 (${completed}/6)`;
+      else if (qualifier && r.id === qualifier.id) r.status = qualifier.viaTB ? "🏆 晉級八強 (加賽)" : "🏆 晉級八強";
+      else if (needsTB && !tbValid && r.baseComp === maxBase) r.status = "⚠ 同分需加賽";
+      else r.status = "淘汰";
+    });
+
+    return { g, matchesEval, rows, completed, needsTB, tiedTopRows, tbVal, tbValid, qualifier, statusText, statusKind };
+  }
+
+  // Protection 3: Auto-expire stale TB override after group score edit
+  function sanitizeGroupTB(g) {
+    const oldTB = state.groupTB[g];
+    if (!oldTB) return false;
+    const info = computeGroup(g);
+    if (!info.tbValid) {
+      state.groupTB[g] = "";
+      const msg = `第 ${g} 組因比分變動不再符合原同分加賽條件，系統已自動清除過期加賽覆寫（${oldTB}）。`;
+      ui.tbAlerts[g] = msg;
+      showToast(msg);
+      return true;
+    }
+    return false;
+  }
+
+  // Compute Top 8 + Protection 1 (Downstream Stale Score Detection)
+  function computeAll() {
+    const groups = {};
+    for (let g = 1; g <= 8; g++) groups[g] = computeGroup(g);
+
+    const ko = {};
+    const staleIds = [];
+
+    function resolveKO(id, stage, label, slotA, slotB) {
+      // slotA/B: { ready: bool, id: pid|null, name: string, unique: string|null }
+      const target = state.koTargets[stage];
+      const rec = state.koMatches[id];
+      const hasEvents = rec.events && rec.events.length > 0;
+      const ev = evalEvents(rec.events, target);
+
+      const curKeyA = slotA.ready ? slotA.unique : null;
+      const curKeyB = slotB.ready ? slotB.unique : null;
+
+      // Protection 1: Detect stale snapshot mismatch or upstream not ready while events exist
+      let isStale = false;
+      let staleReason = "";
+      if (hasEvents) {
+        if (!slotA.ready || !slotB.ready) {
+          isStale = true;
+          staleReason = "上游選手尚未就位，但此場留有舊比分紀錄";
+        } else if ((rec.snapA && rec.snapA !== curKeyA) || (rec.snapB && rec.snapB !== curKeyB)) {
+          isStale = true;
+          staleReason = `對陣已由【${rec.snapA || "?"} vs ${rec.snapB || "?"}】變為【${curKeyA} vs ${curKeyB}】`;
+        }
+      }
+      if (isStale) staleIds.push(id);
+
+      const validDone = !isStale && slotA.ready && slotB.ready && !!ev.winner;
+      const winnerSlot = validDone ? (ev.winner === "A" ? slotA : slotB) : { ready: false, id: null, name: `待 ${id} 勝者`, unique: null };
+      const loserSlot  = validDone ? (ev.winner === "A" ? slotB : slotA) : { ready: false, id: null, name: `待 ${id} 敗者`, unique: null };
+
+      ko[id] = {
+        id, stage, label, target, slotA, slotB, ...ev,
+        hasEvents, isStale, staleReason, validDone, winnerSlot, loserSlot,
+        rawEvents: rec.events,
+      };
+    }
+
+    const gSlot = (g) => {
+      const q = groups[g].qualifier;
+      return q ? { ready: true, id: q.id, name: q.name, unique: q.unique }
+               : { ready: false, id: null, name: `[G${g}] ${groups[g].statusText}`, unique: null };
+    };
+
+    resolveKO("M1", "QF", "M1 八強賽 (G1 vs G2)", gSlot(1), gSlot(2));
+    resolveKO("M2", "QF", "M2 八強賽 (G3 vs G4)", gSlot(3), gSlot(4));
+    resolveKO("M3", "QF", "M3 八強賽 (G5 vs G6)", gSlot(5), gSlot(6));
+    resolveKO("M4", "QF", "M4 八強賽 (G7 vs G8)", gSlot(7), gSlot(8));
+
+    resolveKO("SF1", "SF", "SF1 四強賽 (M1勝 vs M2勝)", ko.M1.winnerSlot, ko.M2.winnerSlot);
+    resolveKO("SF2", "SF", "SF2 四強賽 (M3勝 vs M4勝)", ko.M3.winnerSlot, ko.M4.winnerSlot);
+
+    resolveKO("3RD", "FIN", "🥉 季軍戰 (SF1敗 vs SF2敗)", ko.SF1.loserSlot, ko.SF2.loserSlot);
+    resolveKO("FIN", "FIN", "🥇 總決賽 (SF1勝 vs SF2勝)", ko.SF1.winnerSlot, ko.SF2.winnerSlot);
+
+    const podium = {
+      1: ko.FIN.validDone ? ko.FIN.winnerSlot.name : "待總決賽結果",
+      2: ko.FIN.validDone ? ko.FIN.loserSlot.name  : "待總決賽結果",
+      3: ko["3RD"].validDone ? ko["3RD"].winnerSlot.name : "待季軍戰結果",
+      4: ko["3RD"].validDone ? ko["3RD"].loserSlot.name  : "待季軍戰結果",
+    };
+
+    return { groups, ko, staleIds, podium };
+  }
+
+  // Clear all stale KO matches
+  function clearStaleKO() {
+    const data = computeAll();
+    if (!data.staleIds.length) return;
+    data.staleIds.forEach(id => {
+      state.koMatches[id] = { id, events: [], snapA: null, snapB: null };
+    });
+    // Loop once more in case clearing upstream made further downstream stale
+    const again = computeAll();
+    again.staleIds.forEach(id => {
+      state.koMatches[id] = { id, events: [], snapA: null, snapB: null };
+    });
+    saveState();
+    showToast(`✅ 已清理受影響的下游殘留比分`);
+    render();
+  }
+
+  // Protection 2: Stage target switch guard
+  function requestTargetSwitch(stage, newTarget) {
+    const oldTarget = state.koTargets[stage];
+    if (oldTarget === newTarget) return;
+    const stageIds = stage === "QF" ? ["M1","M2","M3","M4"] : stage === "SF" ? ["SF1","SF2"] : ["3RD","FIN"];
+    const downstreamIds = stage === "QF" ? ["SF1","SF2","3RD","FIN"] : stage === "SF" ? ["3RD","FIN"] : [];
+    const hasStageRec = stageIds.some(id => state.koMatches[id].events.length > 0);
+    const hasDownRec = downstreamIds.some(id => state.koMatches[id].events.length > 0);
+
+    if (!hasStageRec && !hasDownRec) {
+      state.koTargets[stage] = newTarget;
+      saveState();
+      showToast(`已將 ${stage} 切換為 ${newTarget} 分制`);
+      render();
+      return;
+    }
+
+    ui.confirmModal = {
+      title: `🔒 安全閘口：確認切換 ${stage} 目標分？`,
+      body: `「${stage}」階段已有計分紀錄。由 ${oldTarget} 分制改為 ${newTarget} 分制後，系統將依新目標分重新結算本階段事件，並自動清空受影響的下游殘留比分（避免孤兒比分）。確定繼續？`,
+      onConfirm: () => {
+        state.koTargets[stage] = newTarget;
+        // Trim any events beyond new target if shrinking (7 -> 4)
+        stageIds.forEach(id => {
+          const evs = state.koMatches[id].events;
+          const trimmed = [];
+          let sa = 0, sb = 0, wa = 0, wb = 0;
+          for (const ev of evs) {
+            if (sa >= newTarget || sb >= newTarget) break;
+            trimmed.push(ev);
+            if (ev.type === "SPIN") { if (ev.side === "A") sa += 1; else sb += 1; }
+            else if (ev.type === "OVER" || ev.type === "BURST") { if (ev.side === "A") sa += 2; else sb += 2; }
+            else if (ev.type === "XTREME") { if (ev.side === "A") sa += 3; else sb += 3; }
+            else if (ev.type === "OWN") { if (ev.side === "A") sb += 1; else sa += 1; }
+            else if (ev.type === "FS") { if (ev.side === "A") { wa++; if (wa>=2) sb++; } else { wb++; if (wb>=2) sa++; } }
+            else if (ev.type === "WO") { if (ev.side === "A") sa = newTarget; else sb = newTarget; }
+          }
+          state.koMatches[id].events = trimmed;
+        });
+        // Clear downstream stale records
+        downstreamIds.forEach(id => {
+          state.koMatches[id] = { id, events: [], snapA: null, snapB: null };
+        });
+        saveState();
+        ui.confirmModal = null;
+        showToast(`✅ 已安全切換 ${stage} 為 ${newTarget} 分制並清理下游`);
+        render();
+      }
+    };
+    render();
+  }
+
+  // Scoring actions inside modal
+  function addEventToScorer(type, side) {
+    const sc = ui.scorer;
+    if (!sc) return;
+    const data = computeAll();
+    if (sc.scope === "group") {
+      const m = state.groupMatches[sc.g][sc.mIdx];
+      const evNow = evalEvents(m.events, 4);
+      if (evNow.winner) return;
+      m.events.push({ type, side });
+      sanitizeGroupTB(sc.g);
+    } else {
+      const km = data.ko[sc.koId];
+      if (!km.slotA.ready || !km.slotB.ready || km.isStale) return;
+      if (km.winner) return;
+      const rec = state.koMatches[sc.koId];
+      if (!rec.events.length) {
+        rec.snapA = km.slotA.unique;
+        rec.snapB = km.slotB.unique;
+      }
+      rec.events.push({ type, side });
+    }
+    saveState();
+    render();
+  }
+
+  function undoScorer() {
+    const sc = ui.scorer;
+    if (!sc) return;
+    if (sc.scope === "group") {
+      const m = state.groupMatches[sc.g][sc.mIdx];
+      if (!m.events.length) return;
+      m.events.pop();
+      sanitizeGroupTB(sc.g);
+    } else {
+      const rec = state.koMatches[sc.koId];
+      if (!rec.events.length) return;
+      rec.events.pop();
+      if (!rec.events.length) { rec.snapA = null; rec.snapB = null; }
+    }
+    saveState();
+    render();
+  }
+
+  function resetScorer() {
+    const sc = ui.scorer;
+    if (!sc) return;
+    if (sc.scope === "group") {
+      state.groupMatches[sc.g][sc.mIdx].events = [];
+      sanitizeGroupTB(sc.g);
+    } else {
+      state.koMatches[sc.koId] = { id: sc.koId, events: [], snapA: null, snapB: null };
+    }
+    saveState();
+    showToast("已清空本場計分紀錄");
+    render();
+  }
+
+  // Demo Tournament Loader (same realistic 32-player demo with tie-breaks + mixed 4/7pt!)
+  function scoreToEvents(sA, sB) {
+    const evs = [];
+    let a = sA, b = sB;
+    const winSide = sA > sB ? "A" : "B";
+    const loseSide = winSide === "A" ? "B" : "A";
+    let winRem = winSide === "A" ? a : b;
+    let loseRem = loseSide === "A" ? a : b;
+    // Last winning blow
+    let lastPts = 1;
+    if (winRem >= 6 || winRem === 9) lastPts = 3;
+    else if (winRem >= 5 || winRem === 8) lastPts = 2;
+    else if (winRem >= 2) lastPts = 2;
+    winRem -= lastPts;
+    while (loseRem > 0 || winRem > 0) {
+      if (loseRem > 0) {
+        const p = loseRem >= 2 ? 2 : 1;
+        evs.push({ type: p === 2 ? "OVER" : "SPIN", side: loseSide });
+        loseRem -= p;
+      }
+      if (winRem > 0) {
+        const p = winRem >= 2 ? 2 : 1;
+        evs.push({ type: p === 2 ? "OVER" : "SPIN", side: winSide });
+        winRem -= p;
+      }
+    }
+    evs.push({ type: lastPts === 3 ? "XTREME" : lastPts === 2 ? "BURST" : "SPIN", side: winSide });
+    return evs;
+  }
+
+  function loadDemoTournament() {
+    const demoNames = [
+      "阿軒","阿傑","阿豪","阿偉",
+      "Ken","Leo","Max","Sam",
+      "小嵐","小風","小火","小雷",
+      "Chris","Jason","Ivan","Eric",
+      "阿明","阿強","阿威","阿志",
+      "Ray","Jay","Ben","Dan",
+      "Tony","Alex","Kevin","Marco",
+      "阿希","阿朗","阿文","阿康"
+    ];
+    const demoScores = {
+      1: [[2,4],[1,5],[4,2],[2,4],[0,4],[3,4]],
+      2: [[4,1],[5,0],[1,4],[4,1],[4,2],[4,2]],
+      3: [[4,2],[4,0],[2,4],[4,0],[4,0],[4,2]], // 3-way perfect tie -> TB #10 小風
+      4: [[5,2],[0,4],[4,3],[4,0],[2,4],[2,4]],
+      5: [[4,2],[4,0],[1,5],[4,0],[4,0],[2,4]],
+      6: [[6,3],[3,6],[5,2],[2,5],[3,6],[4,3]],
+      7: [[4,2],[4,0],[4,1],[4,1],[2,4],[4,2]], // 2-way perfect tie -> TB #26 Alex
+      8: [[4,1],[2,5],[1,4],[4,3],[2,4],[3,4]],
+    };
+    state = createEmptyState();
+    state.players.forEach((p, i) => {
+      p.name = demoNames[i];
+      p.note = i === 19 ? "缺席棄權" : "已報到";
+    });
+    for (let g = 1; g <= 8; g++) {
+      demoScores[g].forEach(([sa, sb], idx) => {
+        state.groupMatches[g][idx].events = scoreToEvents(sa, sb);
+      });
+    }
+    state.groupTB[3] = "#10 小風";
+    state.groupTB[7] = "#26 Alex";
+    state.koTargets = { QF: 4, SF: 7, FIN: 7 };
+
+    // Populate KO snapshots cleanly step by step
+    const koPairs = [
+      ["M1", 4, 2], ["M2", 3, 5], ["M3", 4, 3], ["M4", 6, 2],
+      ["SF1", 7, 5], ["SF2", 4, 7], ["3RD", 8, 5], ["FIN", 6, 8]
+    ];
+    koPairs.forEach(([id, sa, sb]) => {
+      const cur = computeAll().ko[id];
+      state.koMatches[id] = {
+        id,
+        events: scoreToEvents(sa, sb),
+        snapA: cur.slotA.unique,
+        snapB: cur.slotB.unique,
+      };
+    });
+    state.podiumNotes = {
+      1: "Wizard Rod 9-60B / Aero Pegasus 3-60R / Cobalt Dragoon 5-60E",
+      2: "Phoenix Wing 3-60R / Silver Wolf 9-60FB / Dran Buster 1-60LF",
+      3: "Wizard Rod 5-60H / Tyranno Beat 5-70P / Shark Edge 3-60LF",
+      4: "Cobalt Dragoon 5-60E / Knight Mail 9-60B / Whale Wave 3-60R",
+    };
+    ui.tbAlerts = {};
+    saveState();
+    showToast("✅ 已載入 32 人模擬大賽（含同分加賽 + 4/7分混打）");
+    render();
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    triggerDownload(blob, `BeybladeX_Backup_${new Date().toISOString().slice(0,10)}.json`);
+    showToast("已匯出 JSON 備份檔");
+  }
+
+  function exportCSV() {
+    const data = computeAll();
+    const lines = ["組別,編號,選手名稱,總勝場,總敗場,總得分,總失分,淨勝分差,最終名次,晉級狀態"];
+    for (let g = 1; g <= 8; g++) {
+      data.groups[g].rows.forEach(r => {
+        lines.push(`Group ${g},${r.id},"${r.name.replace(/"/g,'""')}",${r.W},${r.L},${r.PF},${r.PA},${r.DIFF},${r.rank},"${r.status}"`);
+      });
+    }
+    lines.push("");
+    lines.push("最終榮譽榜,獲獎選手,3on3配置");
+    [["冠軍",1],["亞軍",2],["季軍",3],["殿軍",4]].forEach(([lbl, k]) => {
+      lines.push(`${lbl},"${data.podium[k]}","${(state.podiumNotes[k]||"").replace(/"/g,'""')}"`);
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    triggerDownload(blob, `BeybladeX_Results_${new Date().toISOString().slice(0,10)}.csv`);
+    showToast("已匯出 CSV 成績總表（Excel 可直接開啟）");
+  }
+
+  // ==========================================
+  // RENDERERS
+  // ==========================================
+  function renderOverview(data) {
+    const dups = getDuplicateNames();
+    const registered = state.players.filter(p => p.name.trim()).length;
+    const outCount = Object.values(data.groups).filter(g => g.statusKind === "done").length;
+
+    let html = "";
+    if (dups.size > 0) {
+      html += `<div class="alert-banner alert-red"><div><strong>⚠ 偵測到重複選手名稱：</strong>${escapeHtml([...dups].join("、"))}（請加上外號區分；加賽選單已自動附帶 #編號 防撞名）</div></div>`;
+    }
+
+    // 8-Group Live Dashboard
+    html += `<div class="card">
+      <div class="card-title">
+        <span>📊 全場 8 組即時戰況總覽</span>
+        <span style="font-size:12px;color:var(--muted)">登錄 ${registered}/32 人 ｜ 出線 ${outCount}/8 組</span>
+      </div>
+      <div class="grid-4">`;
+    for (let g = 1; g <= 8; g++) {
+      const gi = data.groups[g];
+      const cls = gi.statusKind === "done" ? "border-color:#86efac;background:#f0fdf4"
+                : gi.statusKind === "warn" ? "border-color:#ef4444;background:#fef2f2" : "";
+      html += `<div class="match-card" style="cursor:pointer;${cls}" data-jump-group="${g}">
+        <div class="match-head"><span>Group ${g}</span><span>${gi.completed}/6 場</span></div>
+        <div style="font-weight:800;font-size:13.5px;color:${gi.statusKind==='warn'?'#b91c1c':gi.statusKind==='done'?'#15803d':'#475569'}">
+          ${gi.statusKind === "done" ? "🏆 " : ""}${escapeHtml(gi.statusText)}
+        </div>
+      </div>`;
+    }
+    html += `</div>
+      <div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:var(--gold-soft);border:1.5px solid #eab308;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <strong>🏆 本屆總冠軍（即時同步）：${escapeHtml(data.podium[1])}</strong>
+        <span style="font-size:12px;color:#854d0e">🥈 ${escapeHtml(data.podium[2])} ｜ 🥉 ${escapeHtml(data.podium[3])}</span>
+      </div>
+    </div>`;
+
+    // 32-Player NameList Editor
+    html += `<div class="card">
+      <div class="card-title">
+        <span>📝 32 人選手名單（自動存檔於本機）</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" data-open-paste="1">📋 貼上名單一鍵匯入</button>
+          <button class="btn btn-amber btn-sm" data-shuffle-players="1">🎲 隨機抽籤分組</button>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin:-4px 0 8px;">
+        💡 支援直接按上方「貼上名單一鍵匯入」貼入 WhatsApp / Excel 整份名單，或直接於任一輸入格貼上多行姓名自動順排；留空者暫以「選手 #」顯示。
+      </div>
+      <div class="grid-2">`;
+    for (let g = 1; g <= 8; g++) {
+      const base = (g - 1) * 4;
+      html += `<div style="border:1px solid var(--border);border-radius:10px;padding:8px;background:#f8fafc;">
+        <div style="font-weight:800;font-size:12.5px;margin-bottom:6px;display:flex;justify-content:space-between;">
+          <span>Group ${g}（#${base+1}–#${base+4}）</span>
+          <button class="btn btn-outline btn-sm" data-jump-group="${g}">入分 →</button>
+        </div>`;
+      for (let i = 0; i < 4; i++) {
+        const p = state.players[base + i];
+        const isDup = p.name.trim() && dups.has(p.name.trim());
+        html += `<div style="display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center;margin-bottom:5px;">
+          <span style="font-weight:800;font-size:12px;color:var(--muted);text-align:center">#${p.id}</span>
+          <input class="input ${isDup ? "dup" : ""}" type="text" placeholder="選手 ${p.id}" value="${escapeHtml(p.name)}" data-player-id="${p.id}" />
+        </div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div></div>`;
+
+    // Quick Judge Reference
+    html += `<div class="card">
+      <div class="card-title"><span>📋 Beyblade X 裁判計分及判罰速查</span></div>
+      <div class="table-wrap"><table>
+        <tr><th>方式</th><th>得分 / 判罰</th><th>說明</th></tr>
+        <tr><td><b>Spin 持久勝</b></td><td style="color:var(--green);font-weight:800">+1 分</td><td style="text-align:left">對手先停止旋轉</td></tr>
+        <tr><td><b>Over 擊飛勝</b></td><td style="color:var(--green);font-weight:800">+2 分</td><td style="text-align:left">打入 Over Zone 出界區</td></tr>
+        <tr><td><b>Burst 爆裂勝</b></td><td style="color:var(--green);font-weight:800">+2 分</td><td style="text-align:left">對手於盤內解體</td></tr>
+        <tr><td><b>Xtreme 極限勝</b></td><td style="color:var(--amber);font-weight:800">+3 分</td><td style="text-align:left">打入 Xtreme Zone 極限區</td></tr>
+        <tr><td><b>Own Finish 自出界</b></td><td style="color:var(--red);font-weight:800">對手 +1 分</td><td style="text-align:left">未接觸對手自行出界</td></tr>
+        <tr><td><b>偷跑違規</b></td><td style="color:var(--red);font-weight:800">第1次警告<br/>第2次起對手+1</td><td style="text-align:left">逐局計分板會自動累計並於第2次起自動加對手1分</td></tr>
+      </table></div>
+    </div>`;
+
+    return html;
+  }
+
+  function renderGroups(data) {
+    const g = ui.activeGroup;
+    const gi = data.groups[g];
+
+    let html = `<div class="pill-bar">`;
+    for (let i = 1; i <= 8; i++) {
+      const info = data.groups[i];
+      const cls = `pill ${i === g ? "active" : ""} ${info.statusKind === "done" ? "done" : info.statusKind === "warn" ? "warn" : ""}`;
+      html += `<button class="${cls}" data-select-group="${i}">G${i} (${info.completed}/6)${info.statusKind === "warn" ? " ⚠" : info.statusKind === "done" ? " ✓" : ""}</button>`;
+    }
+    html += `</div>`;
+
+    if (ui.tbAlerts[g]) {
+      html += `<div class="alert-banner alert-amber">
+        <div><strong>🔄 防過期加賽提示：</strong>${escapeHtml(ui.tbAlerts[g])}</div>
+        <button class="btn btn-outline btn-sm" data-dismiss-tbalert="${g}">知道了</button>
+      </div>`;
+    }
+
+    // 6 Matches Grid
+    html += `<div class="card">
+      <div class="card-title">
+        <span>⚔ 第 ${g} 組 單循環對戰（點擊任一場開啟逐局計分板）</span>
+        <span style="font-size:12px;color:var(--muted)">4分制先勝・不設和局</span>
+      </div>
+      <div class="grid-2">`;
+    gi.matchesEval.forEach(m => {
+      html += `<div class="match-card ${m.winner ? "done" : ""}" style="cursor:pointer" data-open-group-match="${g}:${m.idx}">
+        <div class="match-head">
+          <span>${m.label}（#${m.pA} vs #${m.pB}）</span>
+          <span>${m.winner ? "✅ 已完賽（點此檢視/修改）" : "👉 點此計分"}</span>
+        </div>
+        <div class="match-body">
+          <div class="p-name ${m.winner === "A" ? "win" : ""}">${escapeHtml(m.nameA)}</div>
+          <div class="score-box">${m.count === 0 ? "- : -" : `${m.scoreA} : ${m.scoreB}`}</div>
+          <div class="p-name ${m.winner === "B" ? "win" : ""}">${escapeHtml(m.nameB)}</div>
+        </div>
+      </div>`;
+    });
+    html += `</div></div>`;
+
+    // Standings Table
+    html += `<div class="card">
+      <div class="card-title">
+        <span>📈 第 ${g} 組即時排名（1. 總勝場 → 2. 淨勝分差 → 3. 總得分）</span>
+      </div>
+      <div class="table-wrap"><table>
+        <tr><th>名次</th><th>選手</th><th>勝-敗</th><th>得分</th><th>失分</th><th>分差</th><th>狀態</th></tr>`;
+    const sortedRows = [...gi.rows].sort((a, b) => b.finalComp - a.finalComp);
+    sortedRows.forEach(r => {
+      const diffStr = r.DIFF > 0 ? `+${r.DIFF}` : `${r.DIFF}`;
+      const stStyle = r.status.includes("晉級") ? "color:var(--green);font-weight:800"
+                    : r.status.includes("⚠") ? "color:var(--red);font-weight:800" : "color:var(--muted)";
+      html += `<tr>
+        <td style="font-weight:900">${r.rank}</td>
+        <td style="font-weight:800;text-align:left">#${r.id} ${escapeHtml(r.name)}</td>
+        <td><b>${r.W}</b> - ${r.L}</td>
+        <td>${r.PF}</td><td>${r.PA}</td>
+        <td style="font-weight:800;color:${r.DIFF>0?'var(--green)':r.DIFF<0?'var(--red)':'var(--muted)'}">${diffStr}</td>
+        <td style="${stStyle}">${escapeHtml(r.status)}</td>
+      </tr>`;
+    });
+    html += `</table></div>`;
+
+    // Tie-breaker override gate (only active when 6/6 done AND tied for 1st)
+    html += `<div style="margin-top:12px;padding:10px;border-radius:10px;border:1.5px solid ${gi.needsTB && !gi.tbValid ? "var(--red)" : "var(--border)"};background:${gi.needsTB ? "#fffbeb" : "#f8fafc"};display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:800;font-size:13px">⚖ 同分加賽勝者覆寫（#編號防撞名）</div>
+        <div style="font-size:11.5px;color:var(--muted)">
+          ${gi.needsTB
+            ? `本組共有 ${gi.tiedTopRows.length} 人三項完全同分，請進行加賽並指定勝者：`
+            : gi.completed < 6
+              ? "需 6 場全數完賽且出現首名同分才可啟用（防誤觸鎖定中）"
+              : "本組已分出唯一首名，無需進行同分加賽"}
+        </div>
+      </div>
+      <select class="select" data-tb-group="${g}" ${gi.needsTB ? "" : "disabled"}>
+        <option value="">-- 請選擇加賽勝者 --</option>
+        ${(gi.needsTB ? gi.tiedTopRows : gi.rows).map(r => `<option value="${escapeHtml(r.unique)}" ${gi.tbVal === r.unique ? "selected" : ""}>${escapeHtml(r.unique)}</option>`).join("")}
+      </select>
+    </div>`;
+
+    html += `</div>`;
+    return html;
+  }
+
+  function renderTop8(data) {
+    let html = "";
+
+    // Protection 1: Banner for stale KO records
+    if (data.staleIds.length > 0) {
+      html += `<div class="alert-banner alert-red">
+        <div>
+          <strong>⚠ 偵測到 ${data.staleIds.length} 場下游殘留比分（${data.staleIds.join("、")}）：</strong>
+          因上游小組或賽果已修改，舊比分已自動鎖定避免套錯選手。
+        </div>
+        <button class="btn btn-red" data-clear-stale="1">一鍵清空所有受影響下游殘留比分（推薦）</button>
+      </div>`;
+    }
+
+    // Protection 2: Independent Stage Target Controls
+    const stageCard = (stage, title, ids) => {
+      const hasRec = ids.some(id => state.koMatches[id].events.length > 0);
+      const curT = state.koTargets[stage];
+      return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:800;font-size:12.5px">${title} ${hasRec ? '<span class="badge badge-ver">🔒 已有紀錄</span>' : ""}</div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-sm ${curT === 4 ? "btn-primary" : "btn-outline"}" data-set-target="${stage}:4">4分制</button>
+          <button class="btn btn-sm ${curT === 7 ? "btn-primary" : "btn-outline"}" data-set-target="${stage}:7">7分制</button>
+        </div>
+      </div>`;
+    };
+
+    html += `<div class="card">
+      <div class="card-title"><span>⚙ 各階段獨立目標分數（互不干擾）</span></div>
+      <div class="grid-2">
+        ${stageCard("QF", "八強賽 (M1–M4)", ["M1","M2","M3","M4"])}
+        ${stageCard("SF", "四強賽 (SF1–SF2)", ["SF1","SF2"])}
+        ${stageCard("FIN", "季軍戰 & 總決賽", ["3RD","FIN"])}
+      </div>
+    </div>`;
+
+    const renderKOBlock = (title, ids) => {
+      let b = `<div class="card"><div class="card-title"><span>${title}</span></div><div class="grid-2">`;
+      ids.forEach(id => {
+        const m = data.ko[id];
+        const canOpen = m.slotA.ready && m.slotB.ready && !m.isStale;
+        const cardCls = `match-card ${m.isStale ? "stale" : m.validDone ? "done" : ""}`;
+        b += `<div class="${cardCls}" ${canOpen ? `style="cursor:pointer" data-open-ko="${id}"` : ""}>
+          <div class="match-head">
+            <span>${m.label}（${m.target}分制）</span>
+            <span>${m.isStale ? "⚠ 殘留比分鎖定" : m.validDone ? "✅ 已完賽" : canOpen ? "👉 點此計分" : "⏳ 待選手就位"}</span>
+          </div>
+          <div class="match-body">
+            <div class="p-name ${m.validDone && m.winner === "A" ? "win" : ""}">${escapeHtml(m.slotA.name)}</div>
+            <div class="score-box">${m.count === 0 ? "- : -" : `${m.scoreA} : ${m.scoreB}`}</div>
+            <div class="p-name ${m.validDone && m.winner === "B" ? "win" : ""}">${escapeHtml(m.slotB.name)}</div>
+          </div>
+          ${m.isStale ? `<div style="font-size:11.5px;color:#991b1b;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;">
+            <span>${escapeHtml(m.staleReason)}</span>
+            <button class="btn btn-red btn-sm" data-reset-ko="${id}">清空此場</button>
+          </div>` : ""}
+        </div>`;
+      });
+      b += `</div></div>`;
+      return b;
+    };
+
+    html += renderKOBlock("第一階段：八強賽 Quarter-finals", ["M1","M2","M3","M4"]);
+    html += renderKOBlock("第二階段：四強賽 Semi-finals（敗者進季軍戰）", ["SF1","SF2"]);
+    html += renderKOBlock("第三階段：季軍戰與總決賽 Finals", ["3RD","FIN"]);
+
+    // Podium + 3on3 Config
+    html += `<div class="card">
+      <div class="card-title"><span>🏆 最終榮譽榜 & 3on3 配置紀錄</span></div>`;
+    [[1,"🥇 冠軍 Champion","#fef9c3"],[2,"🥈 亞軍 Runner-up","#e2e8f0"],[3,"🥉 季軍 3rd Place","#ffedd5"],[4,"🏅 殿軍 4th Place","#f1f5f9"]].forEach(([k, lbl, bg]) => {
+      html += `<div style="background:${bg};border:1px solid var(--border);border-radius:10px;padding:9px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <span style="font-weight:800;font-size:13px">${lbl}</span>
+          <span style="font-weight:900;font-size:15px">${escapeHtml(data.podium[k])}</span>
+        </div>
+        <input class="input" type="text" placeholder="3on3 陀螺配置（例：Wizard Rod 9-60B / ...）" value="${escapeHtml(state.podiumNotes[k] || "")}" data-podium-note="${k}" />
+      </div>`;
+    });
+    html += `</div>`;
+
+    return html;
+  }
+
+  function renderDisplay(data) {
+    let html = `<div class="proj-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div style="font-size:16px;font-weight:900;color:#f8fafc">📺 現場投屏看板模式</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm ${ui.displaySub==="bracket"?"btn-primary":"btn-dark"}" data-disp-sub="bracket">八強對戰圖</button>
+          <button class="btn btn-sm ${ui.displaySub==="groups"?"btn-primary":"btn-dark"}" data-disp-sub="groups">8組戰況</button>
+          <button class="btn btn-sm ${ui.displaySub==="podium"?"btn-amber":"btn-dark"}" data-disp-sub="podium">榮譽榜</button>
+        </div>
+      </div>`;
+
+    if (ui.displaySub === "bracket") {
+      const box = (id, title) => {
+        const m = data.ko[id];
+        return `<div class="proj-box ${id==="FIN"?"proj-gold":""}" style="margin-bottom:8px;">
+          <div style="font-size:11px;color:#94a3b8;font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;">
+            <span>${title}</span><span>${m.target}分制</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;font-weight:800;color:${m.validDone&&m.winner==="A"?"#4ade80":"#f8fafc"}">
+            <span>${escapeHtml(m.slotA.name)}</span><span>${m.count ? m.scoreA : "-"}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:3px 0;font-weight:800;border-top:1px solid #1e293b;color:${m.validDone&&m.winner==="B"?"#4ade80":"#f8fafc"}">
+            <span>${escapeHtml(m.slotB.name)}</span><span>${m.count ? m.scoreB : "-"}</span>
+          </div>
+        </div>`;
+      };
+      html += `<div class="grid-2">
+        <div>
+          <div style="font-size:12px;font-weight:800;color:#60a5fa;margin-bottom:6px">八強賽 QF</div>
+          ${box("M1","M1 (G1 vs G2)")}${box("M2","M2 (G3 vs G4)")}${box("M3","M3 (G5 vs G6)")}${box("M4","M4 (G7 vs G8)")}
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:800;color:#a5b4fc;margin-bottom:6px">四強賽 SF</div>
+          ${box("SF1","SF1 (M1勝 vs M2勝)")}${box("SF2","SF2 (M3勝 vs M4勝)")}
+          <div style="font-size:12px;font-weight:800;color:#facc15;margin:10px 0 6px">決賽 & 季軍戰</div>
+          ${box("FIN","🥇 總決賽 FINAL")}${box("3RD","🥉 季軍戰 3RD PLACE")}
+        </div>
+      </div>`;
+    } else if (ui.displaySub === "groups") {
+      html += `<div class="grid-2">`;
+      for (let g = 1; g <= 8; g++) {
+        const gi = data.groups[g];
+        const sorted = [...gi.rows].sort((a,b) => b.finalComp - a.finalComp);
+        html += `<div class="proj-box">
+          <div style="display:flex;justify-content:space-between;font-weight:800;color:#60a5fa;margin-bottom:6px;">
+            <span>Group ${g}</span><span>${gi.completed}/6 場</span>
+          </div>`;
+        sorted.forEach(r => {
+          html += `<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-top:1px solid #1e293b;color:${r.status.includes("晉級")?"#4ade80":"#e2e8f0"}">
+            <span><b>${r.rank}.</b> ${escapeHtml(r.name)}</span>
+            <span>${r.W}W-${r.L}L (${r.DIFF>=0?"+":""}${r.DIFF} / ${r.PF}分)</span>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+      html += `</div>`;
+    } else {
+      html += `<div class="grid-2">`;
+      [[1,"🥇 冠軍 CHAMPION","#facc15"],[2,"🥈 亞軍 RUNNER-UP","#cbd5e1"],[3,"🥉 季軍 3RD PLACE","#fb923c"],[4,"🏅 殿軍 4TH PLACE","#94a3b8"]].forEach(([k, lbl, clr]) => {
+        html += `<div class="proj-box ${k===1?"proj-gold":""}" style="text-align:center;padding:18px 12px;">
+          <div style="font-size:12px;font-weight:800;color:${clr}">${lbl}</div>
+          <div style="font-size:24px;font-weight:900;margin:8px 0">${escapeHtml(data.podium[k])}</div>
+          <div style="font-size:11.5px;color:#94a3b8">${escapeHtml(state.podiumNotes[k] || "3on3 配置未填")}</div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    html += `</div>`;
+    return html;
+  }
+
+  function renderScorerModal(data) {
+    const sc = ui.scorer;
+    if (!sc) return "";
+    let title, target, nameA, nameB, evInfo, rawEvents;
+    if (sc.scope === "group") {
+      const m = data.groups[sc.g].matchesEval[sc.mIdx];
+      title = `Group ${sc.g} ・ ${m.label}（4分制先勝）`;
+      target = 4; nameA = m.nameA; nameB = m.nameB; evInfo = m; rawEvents = m.rawEvents;
+    } else {
+      const m = data.ko[sc.koId];
+      title = `${m.label}（${m.target}分制先勝）`;
+      target = m.target; nameA = m.slotA.name; nameB = m.slotB.name; evInfo = m; rawEvents = m.rawEvents;
+    }
+    const locked = !!evInfo.winner;
+    const dis = locked ? "disabled" : "";
+
+    return `<div class="modal-mask" data-close-mask="1">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:14.5px">${escapeHtml(title)}</strong>
+          <button class="btn btn-outline btn-sm" data-close-scorer="1">✕ 完成關閉</button>
+        </div>
+
+        <div class="scoreboard">
+          <div>
+            <div class="sb-name">${escapeHtml(nameA)}</div>
+            <div class="sb-score" style="color:${evInfo.winner==="A"?"#4ade80":"#fff"}">${evInfo.scoreA}</div>
+            <div class="sb-warn">${evInfo.warnA ? `偷跑警告 ×${evInfo.warnA}` : ""}</div>
+          </div>
+          <div style="font-weight:900;font-size:14px;color:#94a3b8">
+            VS<br/><span style="font-size:11px">目標 ${target} 分</span>
+          </div>
+          <div>
+            <div class="sb-name">${escapeHtml(nameB)}</div>
+            <div class="sb-score" style="color:${evInfo.winner==="B"?"#4ade80":"#fff"}">${evInfo.scoreB}</div>
+            <div class="sb-warn">${evInfo.warnB ? `偷跑警告 ×${evInfo.warnB}` : ""}</div>
+          </div>
+        </div>
+
+        ${locked ? `<div class="alert-banner alert-green" style="margin-top:8px;margin-bottom:0">
+          <strong>🏆 勝者確定：${escapeHtml(evInfo.winner === "A" ? nameA : nameB)}（${evInfo.scoreA} : ${evInfo.scoreB}）</strong>
+          <span style="font-size:11.5px">已防連按鎖定；如需修改請按下方復原</span>
+        </div>` : ""}
+
+        <div class="pad-grid">
+          <div class="pad-col">
+            <div style="font-weight:800;font-size:12px;text-align:center;color:var(--navy)">A：${escapeHtml(nameA)}</div>
+            <button class="pad-btn b-spin" ${dis} data-ev="SPIN:A">Spin 持久 +1</button>
+            <button class="pad-btn b-over" ${dis} data-ev="OVER:A">Over 擊飛 +2</button>
+            <button class="pad-btn b-burst" ${dis} data-ev="BURST:A">Burst 爆裂 +2</button>
+            <button class="pad-btn b-xtreme" ${dis} data-ev="XTREME:A">Xtreme 極限 +3</button>
+            <button class="pad-btn b-own" ${dis} data-ev="OWN:A">A 自出界 (B+1)</button>
+            <button class="pad-btn b-fs" ${dis} data-ev="FS:A">A 偷跑 (${evInfo.warnA===0?"第1次警告":"第2次起B+1"})</button>
+          </div>
+          <div class="pad-col">
+            <div style="font-weight:800;font-size:12px;text-align:center;color:var(--navy)">B：${escapeHtml(nameB)}</div>
+            <button class="pad-btn b-spin" ${dis} data-ev="SPIN:B">Spin 持久 +1</button>
+            <button class="pad-btn b-over" ${dis} data-ev="OVER:B">Over 擊飛 +2</button>
+            <button class="pad-btn b-burst" ${dis} data-ev="BURST:B">Burst 爆裂 +2</button>
+            <button class="pad-btn b-xtreme" ${dis} data-ev="XTREME:B">Xtreme 極限 +3</button>
+            <button class="pad-btn b-own" ${dis} data-ev="OWN:B">B 自出界 (A+1)</button>
+            <button class="pad-btn b-fs" ${dis} data-ev="FS:B">B 偷跑 (${evInfo.warnB===0?"第1次警告":"第2次起A+1"})</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;justify-content:space-between;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" ${dis} data-ev="DRAW:A">🔄 同歸重賽</button>
+            <button class="btn btn-outline btn-sm" ${dis} data-ev="WO:A">B 缺席判 A 勝</button>
+            <button class="btn btn-outline btn-sm" ${dis} data-ev="WO:B">A 缺席判 B 勝</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-amber btn-sm" ${rawEvents.length ? "" : "disabled"} data-undo-scorer="1">↩ 復原上一局</button>
+            <button class="btn btn-red btn-sm" ${rawEvents.length ? "" : "disabled"} data-reset-scorer="1">🗑 清空</button>
+          </div>
+        </div>
+
+        <div class="log-list">
+          <div style="font-weight:800;font-size:11.5px;color:var(--muted);margin-bottom:3px">逐局事件紀錄（共 ${rawEvents.length} 筆）</div>
+          ${rawEvents.length === 0 ? `<div style="color:#94a3b8">尚未有計分事件，請點擊上方按鈕記錄每局結果。</div>` :
+            rawEvents.map((e, i) => {
+              const who = e.side === "A" ? nameA : nameB;
+              const desc = e.type === "DRAW" ? "雙方同歸重賽 (0分)" : `${who} — ${EVENT_META[e.type].label}`;
+              return `<div class="log-item"><span>#${i+1} ${escapeHtml(desc)}</span></div>`;
+            }).reverse().join("")
+          }
+        </div>
+      </div>
+    </div>`;
+  }
+
+
+  function buildPastePreviewHtml(text, stripPrefix) {
+    const names = parseBulkNames(text, stripPrefix);
+    const take = names.slice(0, 32);
+    const counts = {};
+    take.forEach(n => { counts[n] = (counts[n] || 0) + 1; });
+    const dups = Object.keys(counts).filter(k => counts[k] > 1);
+
+    if (names.length === 0) {
+      return `<div style="color:var(--muted)">貼上名單後，這裡會即時預覽解析結果與 8 組分配。</div>`;
+    }
+    let h = `<div style="font-weight:800;margin-bottom:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+      <span style="color:${names.length > 32 ? "#b45309" : "var(--green)"}">已識別 ${names.length} 位選手${names.length > 32 ? "（⚠ 超出 32 人，將只匯入前 32 位）" : ""}</span>
+      ${dups.length ? `<span style="color:var(--red)">⚠ 重名：${escapeHtml(dups.join("、"))}</span>` : `<span style="color:var(--green)">✓ 無重名</span>`}
+    </div>`;
+    for (let g = 1; g <= 8; g++) {
+      const slice = take.slice((g - 1) * 4, g * 4);
+      if (!slice.length) break;
+      h += `<div class="preview-grp"><b style="min-width:30px;color:var(--navy)">G${g}</b><span>${slice.map((nm, idx) => `#${(g-1)*4+idx+1} ${escapeHtml(nm)}`).join(" ｜ ")}</span></div>`;
+    }
+    return h;
+  }
+
+  function renderPasteModal() {
+    const pm = ui.pasteModal;
+    if (!pm) return "";
+    const parsed = parseBulkNames(pm.text, pm.stripPrefix);
+    return `<div class="modal-mask" data-close-paste-mask="1">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:15px">📋 貼上選手名單一鍵匯入（最多 32 人）</strong>
+          <button class="btn btn-outline btn-sm" data-close-paste="1">✕ 關閉</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">
+          直接從 WhatsApp / Telegram / Notes / Excel 複製整段名單貼入下方（每行一人，亦支援逗號分隔）：
+        </div>
+        <textarea id="paste-textarea" class="paste-area" placeholder="1. 阿軒&#10;2. 阿傑&#10;3. 阿豪&#10;4. 阿偉&#10;5. Ken&#10;...">${escapeHtml(pm.text)}</textarea>
+
+        <label class="opt-row">
+          <input type="checkbox" id="paste-strip-cb" ${pm.stripPrefix ? "checked" : ""} />
+          <span>自動清除前方序號及符號（如 1. / 01、 / #1 / 1) / - ）</span>
+        </label>
+        <label class="opt-row">
+          <input type="checkbox" id="paste-shuffle-cb" ${pm.shuffle ? "checked" : ""} />
+          <span>🎲 匯入時自動隨機抽籤打亂分組（不勾選則按貼上順序排入 G1–G8）</span>
+        </label>
+
+        <div id="paste-preview" class="preview-box">${buildPastePreviewHtml(pm.text, pm.stripPrefix)}</div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" data-clear-paste-box="1">清空文字框</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline" data-close-paste="1">取消</button>
+            <button id="paste-apply-btn" class="btn btn-primary" data-apply-paste="1" ${parsed.length ? "" : "disabled"}>✅ 確認匯入（${Math.min(parsed.length, 32)} 人）</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderConfirmModal() {
+    const cm = ui.confirmModal;
+    if (!cm) return "";
+    return `<div class="modal-mask">
+      <div class="modal" style="max-width:440px">
+        <div style="font-weight:900;font-size:15px;color:#991b1b;margin-bottom:8px">${escapeHtml(cm.title)}</div>
+        <div style="font-size:13.5px;color:#334155;margin-bottom:14px">${escapeHtml(cm.body)}</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn btn-outline" data-cancel-confirm="1">取消</button>
+          <button class="btn btn-red" data-ok-confirm="1">確認執行</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function render() {
+    const data = computeAll();
+    const staleCnt = data.staleIds.length;
+    const healthBadge = staleCnt > 0
+      ? `<span class="badge badge-warn">⚠ 有 ${staleCnt} 場上游變動待清理</span>`
+      : `<span class="badge badge-ok">🛡 防污染正常</span>`;
+
+    let bodyHtml = "";
+    if (ui.tab === "overview") bodyHtml = renderOverview(data);
+    else if (ui.tab === "groups") bodyHtml = renderGroups(data);
+    else if (ui.tab === "top8") bodyHtml = renderTop8(data);
+    else bodyHtml = renderDisplay(data);
+
+    document.getElementById("app").innerHTML = `
+      <header class="topbar">
+        <div class="topbar-row">
+          <div class="brand">⚡ BEYBLADE X 裁判系統 <span class="badge badge-ver">v3.3 離線版</span></div>
+          ${healthBadge}
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary btn-sm" data-load-demo="1">🎲 載入模擬比賽</button>
+          <button class="btn btn-green btn-sm" data-export-csv="1">📊 匯出 CSV</button>
+          <button class="btn btn-dark btn-sm" data-export-json="1">💾 匯出備份</button>
+          <button class="btn btn-red btn-sm" data-reset-all="1">🗑 全部重設</button>
+        </div>
+      </header>
+
+      <main class="container">${bodyHtml}</main>
+
+      <nav class="bottom-nav">
+        <button class="nav-item ${ui.tab==="overview"?"active":""}" data-tab="overview"><span class="ico">📋</span>名單總覽</button>
+        <button class="nav-item ${ui.tab==="groups"?"active":""}" data-tab="groups"><span class="ico">⚔</span>小組賽</button>
+        <button class="nav-item ${ui.tab==="top8"?"active":""}" data-tab="top8"><span class="ico">🏆</span>八強${staleCnt?`(${staleCnt})`:""}</button>
+        <button class="nav-item ${ui.tab==="display"?"active":""}" data-tab="display"><span class="ico">📺</span>投屏看板</button>
+      </nav>
+
+      ${renderScorerModal(data)}
+      ${renderPasteModal()}
+      ${renderConfirmModal()}
+    `;
+  }
+
+  // ==========================================
+  // EVENT DELEGATION
+  // ==========================================
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tab],[data-jump-group],[data-select-group],[data-open-group-match],[data-open-ko],[data-close-scorer],[data-close-mask],[data-ev],[data-undo-scorer],[data-reset-scorer],[data-clear-stale],[data-reset-ko],[data-set-target],[data-load-demo],[data-export-csv],[data-export-json],[data-reset-all],[data-disp-sub],[data-dismiss-tbalert],[data-cancel-confirm],[data-ok-confirm],[data-open-paste],[data-close-paste],[data-close-paste-mask],[data-clear-paste-box],[data-apply-paste],[data-shuffle-players]");
+    if (!t) return;
+
+    if (t.dataset.closeMask && e.target !== t) return;
+    if (t.dataset.closeMask || t.dataset.closeScorer) { ui.scorer = null; render(); return; }
+    if (t.dataset.tab) { ui.tab = t.dataset.tab; render(); return; }
+    if (t.dataset.jumpGroup) { ui.activeGroup = Number(t.dataset.jumpGroup); ui.tab = "groups"; render(); return; }
+    if (t.dataset.selectGroup) { ui.activeGroup = Number(t.dataset.selectGroup); render(); return; }
+    if (t.dataset.openGroupMatch) {
+      const [g, idx] = t.dataset.openGroupMatch.split(":").map(Number);
+      ui.scorer = { scope: "group", g, mIdx: idx }; render(); return;
+    }
+    if (t.dataset.openKo) { ui.scorer = { scope: "ko", koId: t.dataset.openKo }; render(); return; }
+    if (t.dataset.ev) { const [type, side] = t.dataset.ev.split(":"); addEventToScorer(type, side); return; }
+    if (t.dataset.undoScorer) { undoScorer(); return; }
+    if (t.dataset.resetScorer) { resetScorer(); return; }
+    if (t.dataset.clearStale) { clearStaleKO(); return; }
+    if (t.dataset.resetKo) {
+      const id = t.dataset.resetKo;
+      state.koMatches[id] = { id, events: [], snapA: null, snapB: null };
+      saveState(); showToast(`已清空 ${id} 殘留比分`); render(); return;
+    }
+    if (t.dataset.setTarget) {
+      const [stage, val] = t.dataset.setTarget.split(":");
+      requestTargetSwitch(stage, Number(val)); return;
+    }
+    if (t.dataset.loadDemo) { loadDemoTournament(); return; }
+    if (t.dataset.exportCsv) { exportCSV(); return; }
+    if (t.dataset.exportJson) { exportJSON(); return; }
+    if (t.dataset.resetAll) {
+      ui.confirmModal = {
+        title: "⚠ 確認重設全場比賽資料？",
+        body: "此操作會清除全部 32 人名單、小組賽及八強賽紀錄。建議先按「匯出備份」保存。",
+        onConfirm: () => {
+          state = createEmptyState(); ui.tbAlerts = {}; ui.confirmModal = null;
+          saveState(); showToast("已清空重設比賽系統"); render();
+        }
+      };
+      render(); return;
+    }
+    if (t.dataset.dispSub) { ui.displaySub = t.dataset.dispSub; render(); return; }
+    if (t.dataset.dismissTbalert) { delete ui.tbAlerts[t.dataset.dismissTbalert]; render(); return; }
+    if (t.dataset.cancelConfirm) { ui.confirmModal = null; render(); return; }
+    if (t.dataset.okConfirm) { if (ui.confirmModal && ui.confirmModal.onConfirm) ui.confirmModal.onConfirm(); return; }
+    if (t.dataset.openPaste) {
+      const existing = state.players.map(p => p.name.trim()).filter(Boolean).join("\n");
+      ui.pasteModal = { text: existing, stripPrefix: true, shuffle: false };
+      render();
+      const ta = document.getElementById("paste-textarea");
+      if (ta) { ta.focus(); ta.select(); }
+      return;
+    }
+    if (t.dataset.closePasteMask && e.target !== t) return;
+    if (t.dataset.closePaste || t.dataset.closePasteMask) { ui.pasteModal = null; render(); return; }
+    if (t.dataset.clearPasteBox) {
+      if (ui.pasteModal) {
+        ui.pasteModal.text = "";
+        const ta = document.getElementById("paste-textarea");
+        if (ta) { ta.value = ""; ta.focus(); }
+        const pv = document.getElementById("paste-preview");
+        if (pv) pv.innerHTML = buildPastePreviewHtml("", ui.pasteModal.stripPrefix);
+        const btn = document.getElementById("paste-apply-btn");
+        if (btn) { btn.disabled = true; btn.textContent = "✅ 確認匯入（0 人）"; }
+      }
+      return;
+    }
+    if (t.dataset.applyPaste) {
+      if (!ui.pasteModal) return;
+      const names = parseBulkNames(ui.pasteModal.text, ui.pasteModal.stripPrefix);
+      if (!names.length) return;
+      const doShuffle = ui.pasteModal.shuffle;
+      if (hasAnyMatchScore() && doShuffle) {
+        ui.confirmModal = {
+          title: "⚠ 比賽已有計分紀錄，確定隨機洗牌覆蓋？",
+          body: "目前已有比分紀錄，若隨機打亂並覆蓋名單會導致原場次對應選手改變。確定要繼續匯入？",
+          onConfirm: () => { ui.confirmModal = null; applyBulkNames(names, true); }
+        };
+        render();
+      } else {
+        applyBulkNames(names, doShuffle);
+      }
+      return;
+    }
+    if (t.dataset.shufflePlayers) { shuffleExistingPlayers(); return; }
+  });
+
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.dataset.playerId) {
+      const pid = Number(t.dataset.playerId);
+      state.players[pid - 1].name = t.value;
+      saveState();
+      // Live duplicate styling without losing focus
+      const dups = getDuplicateNames();
+      document.querySelectorAll("input[data-player-id]").forEach(inp => {
+        const v = inp.value.trim();
+        inp.classList.toggle("dup", Boolean(v && dups.has(v)));
+      });
+    } else if (t.dataset.podiumNote) {
+      state.podiumNotes[Number(t.dataset.podiumNote)] = t.value;
+      saveState();
+    } else if (t.id === "paste-textarea" && ui.pasteModal) {
+      ui.pasteModal.text = t.value;
+      const parsed = parseBulkNames(t.value, ui.pasteModal.stripPrefix);
+      const pv = document.getElementById("paste-preview");
+      if (pv) pv.innerHTML = buildPastePreviewHtml(t.value, ui.pasteModal.stripPrefix);
+      const btn = document.getElementById("paste-apply-btn");
+      if (btn) {
+        btn.disabled = parsed.length === 0;
+        btn.textContent = `✅ 確認匯入（${Math.min(parsed.length, 32)} 人）`;
+      }
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.tbGroup) {
+      const g = Number(t.dataset.tbGroup);
+      state.groupTB[g] = t.value;
+      delete ui.tbAlerts[g];
+      saveState();
+      showToast(t.value ? `第 ${g} 組加賽勝者已設為 ${t.value}` : `已清除第 ${g} 組加賽覆寫`);
+      render();
+    } else if (t.id === "paste-strip-cb" && ui.pasteModal) {
+      ui.pasteModal.stripPrefix = t.checked;
+      const parsed = parseBulkNames(ui.pasteModal.text, ui.pasteModal.stripPrefix);
+      const pv = document.getElementById("paste-preview");
+      if (pv) pv.innerHTML = buildPastePreviewHtml(ui.pasteModal.text, ui.pasteModal.stripPrefix);
+      const btn = document.getElementById("paste-apply-btn");
+      if (btn) {
+        btn.disabled = parsed.length === 0;
+        btn.textContent = `✅ 確認匯入（${Math.min(parsed.length, 32)} 人）`;
+      }
+    } else if (t.id === "paste-shuffle-cb" && ui.pasteModal) {
+      ui.pasteModal.shuffle = t.checked;
+    }
+  });
+
+  // Direct multi-line paste support inside any individual player input box!
+  document.addEventListener("paste", (e) => {
+    const t = e.target;
+    if (!t || !t.dataset || !t.dataset.playerId) return;
+    const clip = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+    if (!/[\r\n\t]/.test(clip)) return;
+    const names = parseBulkNames(clip, true);
+    if (names.length <= 1) return;
+    e.preventDefault();
+    const startIdx = Number(t.dataset.playerId) - 1;
+    let filled = 0;
+    for (let i = 0; i < names.length && (startIdx + i) < 32; i++) {
+      state.players[startIdx + i].name = names[i];
+      filled++;
+    }
+    saveState();
+    showToast(`✅ 已從 #${startIdx + 1} 起自動貼上 ${filled} 位選手`);
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
